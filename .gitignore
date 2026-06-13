@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+
+# npm install / pack artifacts
+package-lock.json
+*.tgz
+
+# poi-util-transpile output
+index.js
+lib/*.js
+views/*.js

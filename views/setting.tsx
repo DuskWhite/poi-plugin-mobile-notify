@@ -4,6 +4,7 @@ import {
   Callout,
   Checkbox,
   FormGroup,
+  HTMLSelect,
   InputGroup,
   Intent,
   NumericInput,
@@ -20,11 +21,17 @@ import {
   REFRESH_TIMER_TYPES,
   REFRESH_PREEMPT_MAX_SECONDS,
   CONFIG_ENABLED,
+  CONFIG_NTFY_AUTH_METHOD,
+  CONFIG_NTFY_PASSWORD,
   CONFIG_NTFY_SERVER,
+  CONFIG_NTFY_TOKEN,
+  CONFIG_NTFY_USERNAME,
   CONFIG_TOPIC,
   DEFAULT_NTFY_SERVER,
 } from '../lib/config'
 import type { PoiNotifyType, RefreshTimerType } from '../lib/config'
+import { AUTH_METHOD_BASIC, AUTH_METHOD_NONE, AUTH_METHOD_TOKEN } from '../lib/ntfy-auth'
+import { canUseSecureSecretStorage, protectSecret, revealSecret } from '../lib/secure-secret'
 
 const { config } = window
 
@@ -139,8 +146,21 @@ export const MobileNotifySettings: React.FC = () => {
     String(config.get(CONFIG_NTFY_SERVER, DEFAULT_NTFY_SERVER) || DEFAULT_NTFY_SERVER),
   )
   const [topic, setTopic] = useState(() => String(config.get(CONFIG_TOPIC, '') || ''))
+  const [authMethod, setAuthMethod] = useState(() =>
+    String(config.get(CONFIG_NTFY_AUTH_METHOD, AUTH_METHOD_NONE) || AUTH_METHOD_NONE),
+  )
+  const [username, setUsername] = useState(() =>
+    String(config.get(CONFIG_NTFY_USERNAME, '') || ''),
+  )
+  const [password, setPassword] = useState(() =>
+    revealSecret(String(config.get(CONFIG_NTFY_PASSWORD, '') || '')),
+  )
+  const [token, setToken] = useState(() =>
+    revealSecret(String(config.get(CONFIG_NTFY_TOKEN, '') || '')),
+  )
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ intent: Intent; message: string } | null>(null)
+  const secureSecretStorageAvailable = canUseSecureSecretStorage()
 
   const updateEnabled = (value: boolean) => {
     setEnabled(value)
@@ -183,11 +203,51 @@ export const MobileNotifySettings: React.FC = () => {
     config.set(CONFIG_TOPIC, nextValue)
   }
 
+  const saveAuthMethod = (value: string) => {
+    setAuthMethod(value)
+    config.set(CONFIG_NTFY_AUTH_METHOD, value)
+    if (value !== AUTH_METHOD_BASIC) {
+      setUsername('')
+      setPassword('')
+      config.set(CONFIG_NTFY_USERNAME, '')
+      config.set(CONFIG_NTFY_PASSWORD, '')
+    }
+    if (value !== AUTH_METHOD_TOKEN) {
+      setToken('')
+      config.set(CONFIG_NTFY_TOKEN, '')
+    }
+  }
+
+  const saveUsername = (value: string) => {
+    const nextValue = value.trim()
+    setUsername(nextValue)
+    config.set(CONFIG_NTFY_USERNAME, nextValue)
+  }
+
+  const savePassword = (value: string) => {
+    setPassword(value)
+    config.set(CONFIG_NTFY_PASSWORD, protectSecret(value))
+  }
+
+  const saveToken = (value: string) => {
+    const nextValue = value.trim()
+    setToken(nextValue)
+    config.set(CONFIG_NTFY_TOKEN, protectSecret(nextValue))
+  }
+
   const handleTestNotification = async () => {
     const nextServer = server.trim() || DEFAULT_NTFY_SERVER
     const nextTopic = topic.trim()
     saveServer(nextServer)
     saveTopic(nextTopic)
+    saveAuthMethod(authMethod)
+    if (authMethod === AUTH_METHOD_BASIC) {
+      saveUsername(username)
+      savePassword(password)
+    }
+    if (authMethod === AUTH_METHOD_TOKEN) {
+      saveToken(token)
+    }
     setTesting(true)
     setTestResult(null)
     try {
@@ -195,6 +255,10 @@ export const MobileNotifySettings: React.FC = () => {
         enabled,
         server: nextServer,
         topic: nextTopic,
+        authMethod,
+        username,
+        password,
+        token,
       })
       setTestResult({ intent: Intent.SUCCESS, message: tt(t, 'testSent', '测试通知已发送。') })
     } catch (error) {
@@ -318,6 +382,77 @@ export const MobileNotifySettings: React.FC = () => {
           onBlur={(event: React.FocusEvent<HTMLInputElement>) => saveTopic(event.target.value)}
         />
       </FormGroup>
+
+      <FormGroup
+        label={tt(t, 'authMethod', '认证方式')}
+        helperText={tt(t, 'authHint', '自建 ntfy 开启访问控制时使用。')}
+      >
+        <HTMLSelect
+          fill
+          value={authMethod}
+          disabled={!enabled}
+          onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
+            saveAuthMethod(event.target.value)
+          }
+          options={[
+            { label: tt(t, 'authNone', '无认证'), value: AUTH_METHOD_NONE },
+            { label: tt(t, 'authBasic', '账号密码'), value: AUTH_METHOD_BASIC },
+            { label: tt(t, 'authToken', 'Token'), value: AUTH_METHOD_TOKEN },
+          ]}
+        />
+      </FormGroup>
+
+      {authMethod === AUTH_METHOD_BASIC && (
+        <>
+          <FormGroup label={tt(t, 'username', '用户名')}>
+            <InputGroup
+              value={username}
+              disabled={!enabled}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setUsername(event.target.value)
+              }
+              onBlur={(event: React.FocusEvent<HTMLInputElement>) =>
+                saveUsername(event.target.value)
+              }
+            />
+          </FormGroup>
+          <FormGroup label={tt(t, 'password', '密码')}>
+            <InputGroup
+              type="password"
+              value={password}
+              disabled={!enabled}
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                setPassword(event.target.value)
+              }
+              onBlur={(event: React.FocusEvent<HTMLInputElement>) =>
+                savePassword(event.target.value)
+              }
+            />
+          </FormGroup>
+        </>
+      )}
+
+      {authMethod === AUTH_METHOD_TOKEN && (
+        <FormGroup label={tt(t, 'token', 'Token')}>
+          <InputGroup
+            type="password"
+            value={token}
+            disabled={!enabled}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => setToken(event.target.value)}
+            onBlur={(event: React.FocusEvent<HTMLInputElement>) => saveToken(event.target.value)}
+          />
+        </FormGroup>
+      )}
+
+      {authMethod !== AUTH_METHOD_NONE && !secureSecretStorageAvailable && (
+        <Callout intent={Intent.WARNING} style={{ marginBottom: 12 }}>
+          {tt(
+            t,
+            'secureStorageUnavailable',
+            '当前环境无法安全保存密码或 Token；插件不会明文保存密钥，重启后需要重新输入。',
+          )}
+        </Callout>
+      )}
 
       <Button
         intent="primary"

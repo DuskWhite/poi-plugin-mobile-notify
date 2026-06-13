@@ -4,17 +4,24 @@
   "description": "Push POI notifications to mobile devices via ntfy.",
   "main": "index.tsx",
   "scripts": {
-    "compile": "cjsx -cb .",
-    "lint": "eslint . --ext .ts --ext .tsx --ignore-path .eslintignore"
+    "compile": "poi-util-transpile -cb .",
+    "test": "npm run compile && node tests/ntfy-auth.test.js",
+    "lint": "npm run compile && eslint index.js lib/*.js views/*.js --no-ignore"
   },
   "keywords": [
     "kancolle",
     "poi",
     "plugin",
+    "poi-plugin",
     "notification",
     "ntfy"
   ],
-  "author": "duskwhite",
+  "author": "DuskWhite",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DuskWhite/poi-plugin-mobile-notify.git"
+  },
+  "homepage": "https://github.com/DuskWhite/poi-plugin-mobile-notify/blob/main/README.md",
   "license": "MIT",
   "dependencies": {
     "moment-timezone": "^0.6.2"

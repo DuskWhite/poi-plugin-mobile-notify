@@ -55,6 +55,7 @@ Push POI notifications to mobile devices via [ntfy](https://ntfy.sh/).
 4. 打开插件主页，填写：
    - `ntfy 服务器`：例如 `https://ntfy.sh`
    - `主题`：与手机 ntfy App 中订阅的主题一致
+   - `认证方式`：公开主题选择 `无认证`；自建 ntfy 开启访问控制时选择 `账号密码` 或 `Token`
 5. 点击 `发送测试通知`，确认手机能收到推送。
 
 ### 自建 ntfy
@@ -69,6 +70,13 @@ https://your-domain.example
 ```
 
 如果没有域名，可以直接使用 `http://IP:端口`。这时通常不需要 nginx 反代，但需要确保手机和 POI 所在环境都能访问这个地址。
+
+如果自建 ntfy 开启了访问控制，可以在插件主页选择：
+
+- `账号密码`：使用 ntfy 用户名和密码发送 Basic Auth。
+- `Token`：使用 ntfy access token 发送 Bearer Auth。
+
+密码和 Token 会优先通过 Electron 的安全存储加密后保存。若当前环境不支持安全存储，插件不会把密钥明文写入配置；本次输入仍可用于测试发送，但重启后需要重新输入。
 
 ### 注意事项
 
@@ -129,6 +137,7 @@ Monthly and quarterly refreshes allow days:
 4. Open the plugin page and set:
    - `ntfy server`: for example `https://ntfy.sh`
    - `Topic`: the same topic subscribed on your phone
+   - `Authentication`: choose `None` for public topics, or `Username/password` / `Token` when access control is enabled on a self-hosted ntfy server
 5. Click `Send test notification` and confirm that your phone receives the push.
 
 ### Self-hosted ntfy
@@ -143,6 +152,13 @@ https://your-domain.example
 ```
 
 If you do not have a domain name, using `http://IP:port` is fine. In that case, nginx reverse proxy is usually not required, but both your phone and POI must be able to access the address.
+
+If access control is enabled on your self-hosted ntfy server, choose one of these authentication modes on the plugin page:
+
+- `Username/password`: sends ntfy Basic Auth with the configured username and password.
+- `Token`: sends ntfy Bearer Auth with the configured access token.
+
+Passwords and tokens are saved through Electron secure storage when available. If secure storage is unavailable, the plugin will not write secrets to config in plain text; the current input can still be used for the test notification, but it must be entered again after restart.
 
 ### Notes
 

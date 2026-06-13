@@ -1,9 +1,15 @@
 import {
   CONFIG_ENABLED,
+  CONFIG_NTFY_AUTH_METHOD,
+  CONFIG_NTFY_PASSWORD,
   CONFIG_NTFY_SERVER,
+  CONFIG_NTFY_TOKEN,
+  CONFIG_NTFY_USERNAME,
   CONFIG_TOPIC,
   DEFAULT_NTFY_SERVER,
 } from './config'
+import { buildNtfyAuthorizationHeader } from './ntfy-auth'
+import { revealSecret } from './secure-secret'
 
 const { config } = window
 
@@ -43,6 +49,10 @@ export interface PushTarget {
   enabled?: boolean
   server?: string
   topic?: string
+  authMethod?: string
+  username?: string
+  password?: string
+  token?: string
 }
 
 export async function pushToMobile(
@@ -58,6 +68,14 @@ export async function pushToMobile(
   const server = String(target.server ?? config.get(CONFIG_NTFY_SERVER, DEFAULT_NTFY_SERVER))
   const url = resolveTargetUrl(server, topic)
   if (!url) return
+  const authorization = buildNtfyAuthorizationHeader({
+    method: String(target.authMethod ?? config.get(CONFIG_NTFY_AUTH_METHOD, 'none')),
+    username: String(target.username ?? config.get(CONFIG_NTFY_USERNAME, '') ?? ''),
+    password: String(
+      target.password ?? revealSecret(String(config.get(CONFIG_NTFY_PASSWORD, '') ?? '')),
+    ),
+    token: String(target.token ?? revealSecret(String(config.get(CONFIG_NTFY_TOKEN, '') ?? ''))),
+  })
 
   const response = await fetch(url, {
     method: 'POST',
@@ -65,6 +83,7 @@ export async function pushToMobile(
     headers: {
       Title: encodeHeaderValue(title),
       ...(tags ? { Tags: encodeHeaderValue(tags) } : {}),
+      ...(authorization ? { Authorization: authorization } : {}),
     },
   })
   if (!response.ok) {

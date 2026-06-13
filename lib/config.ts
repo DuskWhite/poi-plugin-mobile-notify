@@ -21,6 +21,10 @@ export const CONFIG_REFRESH_PREEMPT_SENKA = `${CONFIG_REFRESH_PREEMPT_ROOT}.senk
 export const CONFIG_REFRESH_PREEMPT_EO = `${CONFIG_REFRESH_PREEMPT_ROOT}.eo`
 export const CONFIG_NTFY_SERVER = `${CONFIG_ROOT}.ntfyServer`
 export const CONFIG_TOPIC = `${CONFIG_ROOT}.topic`
+export const CONFIG_NTFY_AUTH_METHOD = `${CONFIG_ROOT}.ntfyAuthMethod`
+export const CONFIG_NTFY_USERNAME = `${CONFIG_ROOT}.ntfyUsername`
+export const CONFIG_NTFY_PASSWORD = `${CONFIG_ROOT}.ntfyPassword`
+export const CONFIG_NTFY_TOKEN = `${CONFIG_ROOT}.ntfyToken`
 
 export const DEFAULT_NTFY_SERVER = 'https://ntfy.sh'
 export const CHECK_INTERVAL = 1000

@@ -1,1 +1,6 @@
 *.tgz
+package-lock.json
+tests/
+.gitignore
+.eslintignore
+.eslintrc
